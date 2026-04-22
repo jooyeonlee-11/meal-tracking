@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>식단 기록 앱</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6fb;
+        color: #1f2937;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .container {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px 40px;
+      }
+      .header h1 {
+        margin: 0 0 8px;
+      }
+      .header p {
+        margin: 0 0 20px;
+        color: #4b5563;
+      }
+      .nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .tab-btn {
+        border: 0;
+        border-radius: 10px;
+        padding: 8px 12px;
+        cursor: pointer;
+        background: #e0e7ff;
+        color: #1d4ed8;
+      }
+      .tab-btn.active {
+        background: #1d4ed8;
+        color: #fff;
+      }
+      .panel {
+        background: #fff;
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      }
+      .page {
+        display: none;
+      }
+      .page.active {
+        display: block;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      label {
+        min-width: 68px;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+      }
+      input[type="date"],
+      input[type="month"] {
+        padding: 8px 10px;
+      }
+      .meal-list {
+        display: grid;
+        gap: 10px;
+      }
+      .meal-item {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 10px;
+        display: grid;
+        gap: 8px;
+      }
+      .meal-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .meal-name,
+      .meal-text {
+        width: 100%;
+        padding: 8px;
+      }
+      .actions {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 12px;
+        background: #dbeafe;
+        color: #1e3a8a;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #1d4ed8;
+        color: #fff;
+      }
+      button.danger {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .range-label {
+        font-weight: 600;
+        margin: 4px 0 12px;
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .stat-card {
+        border: 1px solid #dbeafe;
+        background: #f8fbff;
+        border-radius: 10px;
+        padding: 10px;
+      }
+      .stat-card h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        color: #1d4ed8;
+      }
+      .stat-card p {
+        margin: 0;
+        font-weight: 600;
+      }
+      .stat-card-wide {
+        grid-column: 1 / -1;
+      }
+      .summary-list {
+        display: grid;
+        gap: 10px;
+      }
+      .summary-item {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 10px;
+      }
+      .summary-item h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      .summary-item p {
+        margin: 4px 0;
+      }
+      .empty {
+        color: #6b7280;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <h1>식단 기록 앱</h1>
+        <p>하루 기록, 주간/월간 집계를 한 파일에서 확인할 수 있어요.</p>
+      </header>
+
+      <nav class="nav">
+        <button class="tab-btn active" data-tab="dailyPage">1) 하루 기록</button>
+        <button class="tab-btn" data-tab="weeklyPage">2) 주간 보기</button>
+        <button class="tab-btn" data-tab="monthlyPage">3) 월간 보기</button>
+      </nav>
+
+      <section class="panel page active" id="dailyPage">
+        <div class="row">
+          <label for="recordDate">날짜</label>
+          <input id="recordDate" type="date" />
+        </div>
+        <div id="mealList" class="meal-list"></div>
+        <div class="actions">
+          <button id="addMealBtn" type="button">끼니 추가</button>
+          <button id="saveBtn" type="button" class="primary">저장</button>
+        </div>
+      </section>
+
+      <section class="panel page" id="weeklyPage">
+        <div class="row">
+          <label for="weeklyDate">기준 날짜</label>
+          <input id="weeklyDate" type="date" />
+        </div>
+        <div id="weeklyRange" class="range-label"></div>
+        <div id="weeklyStats" class="stats-grid"></div>
+        <div id="weeklyContent" class="summary-list"></div>
+      </section>
+
+      <section class="panel page" id="monthlyPage">
+        <div class="row">
+          <label for="monthlyDate">기준 월</label>
+          <input id="monthlyDate" type="month" />
+        </div>
+        <div id="monthlyRange" class="range-label"></div>
+        <div id="monthlyStats" class="stats-grid"></div>
+        <div id="monthlyContent" class="summary-list"></div>
+      </section>
+    </main>
+
+    <template id="mealItemTemplate">
+      <div class="meal-item">
+        <div class="meal-top">
+          <select class="meal-name">
+            <option value="아침">아침</option>
+            <option value="점심">점심</option>
+            <option value="저녁">저녁</option>
+            <option value="간식">간식</option>
+            <option value="야식">야식</option>
+            <option value="운동 전">운동 전</option>
+            <option value="운동 후">운동 후</option>
+          </select>
+          <button type="button" class="danger remove-meal">삭제</button>
+        </div>
+        <input class="meal-text" type="text" placeholder="예: 현미밥, 닭가슴살, 샐러드" />
+      </div>
+    </template>
+
+    <script>
+      const STORAGE_KEY = "meal-tracker-records-v1";
+
+      function toDateInputValue(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function toMonthInputValue(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        return `${y}-${m}`;
+      }
+
+      function getRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (error) {
+          console.error("기록 파싱 실패:", error);
+          return {};
+        }
+      }
+
+      function saveRecords(records) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      }
+
+      function createMealItem(meal = { name: "아침", text: "" }) {
+        const template = document.getElementById("mealItemTemplate");
+        const node = template.content.firstElementChild.cloneNode(true);
+        const mealName = node.querySelector(".meal-name");
+        const mealText = node.querySelector(".meal-text");
+        const removeBtn = node.querySelector(".remove-meal");
+        mealName.value = meal.name || "아침";
+        mealText.value = meal.text || "";
+        removeBtn.addEventListener("click", () => node.remove());
+        return node;
+      }
+
+      function formatDateKorean(dateStr) {
+        const [year, month, day] = dateStr.split("-").map(Number);
+        return `${year}년 ${month}월 ${day}일`;
+      }
+
+      function getMonday(date) {
+        const clone = new Date(date);
+        const day = clone.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        clone.setDate(clone.getDate() + diff);
+        clone.setHours(0, 0, 0, 0);
+        return clone;
+      }
+
+      function buildStats(mealsByDate) {
+        const totalDays = mealsByDate.length;
+        const recordedDays = mealsByDate.filter((meals) => meals.length > 0).length;
+        const totalMeals = mealsByDate.reduce((sum, meals) => sum + meals.length, 0);
+        const mealTypeCount = {};
+        mealsByDate.forEach((meals) => {
+          meals.forEach((meal) => {
+            const key = meal.name || "기타";
+            mealTypeCount[key] = (mealTypeCount[key] || 0) + 1;
+          });
+        });
+        return { totalDays, recordedDays, totalMeals, mealTypeCount };
+      }
+
+      function renderStats(statsRoot, stats) {
+        const typeEntries = Object.entries(stats.mealTypeCount).sort((a, b) => b[1] - a[1]);
+        const typeText =
+          typeEntries.length > 0
+            ? typeEntries.map(([name, count]) => `${name} ${count}회`).join(" / ")
+            : "기록 없음";
+        statsRoot.innerHTML = `
+          <article class="stat-card">
+            <h3>총 기록 수</h3>
+            <p>${stats.totalMeals}회</p>
+          </article>
+          <article class="stat-card">
+            <h3>기록한 날짜</h3>
+            <p>${stats.recordedDays}일 / ${stats.totalDays}일</p>
+          </article>
+          <article class="stat-card stat-card-wide">
+            <h3>끼니별 횟수</h3>
+            <p>${typeText}</p>
+          </article>
+        `;
+      }
+
+      const recordDate = document.getElementById("recordDate");
+      const mealList = document.getElementById("mealList");
+      const addMealBtn = document.getElementById("addMealBtn");
+      const saveBtn = document.getElementById("saveBtn");
+      const weeklyDate = document.getElementById("weeklyDate");
+      const weeklyRange = document.getElementById("weeklyRange");
+      const weeklyStats = document.getElementById("weeklyStats");
+      const weeklyContent = document.getElementById("weeklyContent");
+      const monthlyDate = document.getElementById("monthlyDate");
+      const monthlyRange = document.getElementById("monthlyRange");
+      const monthlyStats = document.getElementById("monthlyStats");
+      const monthlyContent = document.getElementById("monthlyContent");
+
+      function renderMeals(dateKey) {
+        mealList.innerHTML = "";
+        const records = getRecords();
+        const meals = records[dateKey] || [
+          { name: "아침", text: "" },
+          { name: "점심", text: "" },
+          { name: "저녁", text: "" },
+        ];
+        meals.forEach((meal) => mealList.appendChild(createMealItem(meal)));
+      }
+
+      function getCurrentMeals() {
+        return [...mealList.querySelectorAll(".meal-item")]
+          .map((item) => ({
+            name: item.querySelector(".meal-name").value,
+            text: item.querySelector(".meal-text").value.trim(),
+          }))
+          .filter((meal) => meal.text.length > 0);
+      }
+
+      function renderWeekly() {
+        const date = new Date(weeklyDate.value);
+        if (Number.isNaN(date.getTime())) return;
+        const records = getRecords();
+        const start = getMonday(date);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        weeklyRange.textContent = `${toDateInputValue(start)} ~ ${toDateInputValue(end)}`;
+        weeklyContent.innerHTML = "";
+        const mealsByDate = [];
+
+        for (let i = 0; i < 7; i += 1) {
+          const current = new Date(start);
+          current.setDate(start.getDate() + i);
+          const key = toDateInputValue(current);
+          const meals = records[key] || [];
+          mealsByDate.push(meals);
+          const section = document.createElement("section");
+          section.className = "summary-item";
+          const title = document.createElement("h3");
+          title.textContent = formatDateKorean(key);
+          section.appendChild(title);
+          if (meals.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "empty";
+            empty.textContent = "기록 없음";
+            section.appendChild(empty);
+          } else {
+            meals.forEach((meal) => {
+              const row = document.createElement("p");
+              row.textContent = `${meal.name}: ${meal.text}`;
+              section.appendChild(row);
+            });
+          }
+          weeklyContent.appendChild(section);
+        }
+        renderStats(weeklyStats, buildStats(mealsByDate));
+      }
+
+      function renderMonthly() {
+        const [year, month] = monthlyDate.value.split("-").map(Number);
+        if (!year || !month) return;
+        const records = getRecords();
+        monthlyContent.innerHTML = "";
+        monthlyRange.textContent = `${year}년 ${month}월 기록`;
+        const keys = Object.keys(records)
+          .filter((key) => key.startsWith(`${year}-${String(month).padStart(2, "0")}-`))
+          .sort();
+        const monthlyMeals = keys.map((key) => records[key]);
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        if (keys.length === 0) {
+          renderStats(monthlyStats, {
+            totalDays: daysInMonth,
+            recordedDays: 0,
+            totalMeals: 0,
+            mealTypeCount: {},
+          });
+          monthlyContent.innerHTML = `<p class="empty">해당 월의 기록이 없습니다.</p>`;
+          return;
+        }
+
+        renderStats(monthlyStats, {
+          ...buildStats(monthlyMeals),
+          totalDays: daysInMonth,
+        });
+
+        keys.forEach((key) => {
+          const section = document.createElement("section");
+          section.className = "summary-item";
+          const title = document.createElement("h3");
+          title.textContent = formatDateKorean(key);
+          section.appendChild(title);
+          records[key].forEach((meal) => {
+            const row = document.createElement("p");
+            row.textContent = `${meal.name}: ${meal.text}`;
+            section.appendChild(row);
+          });
+          monthlyContent.appendChild(section);
+        });
+      }
+
+      function switchTab(tabId) {
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabId);
+        });
+        document.querySelectorAll(".page").forEach((page) => {
+          page.classList.toggle("active", page.id === tabId);
+        });
+        if (tabId === "weeklyPage") renderWeekly();
+        if (tabId === "monthlyPage") renderMonthly();
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      recordDate.value = toDateInputValue(new Date());
+      weeklyDate.value = toDateInputValue(new Date());
+      monthlyDate.value = toMonthInputValue(new Date());
+
+      recordDate.addEventListener("change", () => renderMeals(recordDate.value));
+      addMealBtn.addEventListener("click", () => {
+        mealList.appendChild(createMealItem({ name: "간식", text: "" }));
+      });
+      saveBtn.addEventListener("click", () => {
+        const dateKey = recordDate.value;
+        if (!dateKey) return;
+        const records = getRecords();
+        records[dateKey] = getCurrentMeals();
+        saveRecords(records);
+        renderWeekly();
+        renderMonthly();
+        window.alert("저장되었습니다.");
+      });
+      weeklyDate.addEventListener("change", renderWeekly);
+      monthlyDate.addEventListener("change", renderMonthly);
+
+      renderMeals(recordDate.value);
+      renderWeekly();
+      renderMonthly();
+    </script>
+  </body>
+</html>
